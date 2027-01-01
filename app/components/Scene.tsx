@@ -1,11 +1,8 @@
-'use client'
-import { Canvas } from "@react-three/fiber"
-import { Experience } from "./Experience"
+"use client";
+
+import { SignatureExperience } from "./signature/SignatureExperience";
+
+/** Backwards-compatible entry point for the production signature experience. */
 export default function Scene() {
-  return (
-    <Canvas shadows camera={{ position: [0, 2, 5], fov: 30 }}>
-      <color attach="background" args={["#ececec"]} />
-      <Experience />
-    </Canvas>
-  )
+  return <SignatureExperience quality="medium" reducedMotion={false} />;
 }

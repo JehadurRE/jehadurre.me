@@ -1,10 +1,9 @@
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import React, { useEffect, useRef } from "react";
 import { useAnimations, useFBX, useGLTF } from "@react-three/drei";
-import { GLTF } from "three-stdlib";
-import { useFrame } from "@react-three/fiber";
-import { useControls } from "leva";
-
+import type { ThreeElements } from "@react-three/fiber";
+import type { GLTF } from "three-stdlib";
+import { siteUrl } from "@/lib/site-url";
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -33,70 +32,45 @@ type GLTFResult = GLTF & {
   };
 };
 
+type JehadurREProps = ThreeElements["group"] & {
+  animate?: boolean;
+};
 
-type JehadurREProps = JSX.IntrinsicElements["group"] & { animStyle: string };
+export const AVATAR_ASSETS = {
+  model: siteUrl("/model/JehadurRE.glb"),
+  animation: siteUrl("/animations/Idle.fbx"),
+} as const;
 
-export function JehadurRE(props:JehadurREProps) {
-    const { animStyle } = props;
-    console.log(animStyle);
-  
-   
-    const { headfollow, cursorFollow, wireFrame } = useControls({
-    headfollow: false,
-    cursorFollow: false,
-    wireFrame: false,
-  });
+function cloneIdleAnimation(source: THREE.AnimationClip): THREE.AnimationClip {
+  const animation = source.clone();
+  animation.name = "Idle";
+  // The optimized model has no armature or leaf bones; binding them only logs warnings.
+  animation.tracks = animation.tracks.filter((track) => !/^Armature\.|_end\./u.test(track.name));
+  return animation;
+}
 
+/** Production avatar used only by the signature hero composition. */
+export function JehadurRE({ animate = true, ...groupProps }: JehadurREProps) {
   const group = useRef<THREE.Group>(null);
-
-
-  console.log(process.env.NEXT_PUBLIC_BASE_PATH);
-  const { nodes, materials } = useGLTF(`${process.env.NEXT_PUBLIC_BASE_PATH}/model/JehadurRE.glb`) as GLTFResult;
-  const typingAnimation = useFBX("animations/Typing.fbx").animations;
-  typingAnimation[0].name = "Typing";
-
-
-  const fallingAnimation = useFBX("animations/Falling Idle.fbx").animations;
-  fallingAnimation[0].name = "Falling Idle";
-  const idle = useFBX("animations/Idle.fbx").animations;
-  idle[0].name = "Idle";
-
-  console.log(typingAnimation);
-  const { actions } = useAnimations(
-    [typingAnimation[0], fallingAnimation[0],idle[0]],
-    group
-  );
-
-  useFrame((state) => {
-    if (headfollow) {
-      group.current?.getObjectByName("Neck")?.lookAt(state.camera.position);
-    }
-    if (cursorFollow) {
-      const mouse3D = new THREE.Vector3(state.pointer.x, state.pointer.y, 1);
-      group.current?.getObjectByName("Neck")?.lookAt(mouse3D);
-    }
-  });
+  const { nodes, materials } = useGLTF(AVATAR_ASSETS.model) as unknown as GLTFResult;
+  const idleSource = useFBX(AVATAR_ASSETS.animation).animations[0];
+  const animations = useMemo(() => [cloneIdleAnimation(idleSource)], [idleSource]);
+  const { actions } = useAnimations(animations, group);
 
   useEffect(() => {
-    actions[animStyle]?.reset().fadeIn(0.5).play();
+    const action = actions.Idle;
+    if (!animate || !action) return;
+
+    // No fade-in: blending from the bind pose would flash a T-pose.
+    action.reset().play();
 
     return () => {
-      actions[animStyle]?.fadeOut(0.5);
+      action.stop();
     };
-  }, [animStyle]);
-
-  useEffect(() => {
-    if (group.current) {
-      group.current.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.material.wireframe = wireFrame;
-        }
-      });
-    }
-  }, [wireFrame]);
+  }, [actions, animate]);
 
   return (
-    <group {...props} ref={group} dispose={null}>
+    <group {...groupProps} ref={group} dispose={null}>
       <primitive object={nodes.Hips} />
       <skinnedMesh
         name="EyeLeft"
@@ -177,4 +151,3 @@ export function JehadurRE(props:JehadurREProps) {
   );
 }
 
-useGLTF.preload(`${process.env.NEXT_PUBLIC_BASE_PATH}/model/JehadurRE.glb`);

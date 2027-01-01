@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      id-token: write # Needed for auth with Deno Deploy
-      contents: read # Needed to clone the repository
+      id-token: write
+      contents: read
 
     steps:
       - name: Clone repository
@@ -23,16 +23,23 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.22.0
+          run_install: false
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: "22.12.0"
+          cache: pnpm
 
-      - name: Install step
-        run: "npm install"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Build step
-        run: "npm run build"
+      - name: Run required verification
+        run: pnpm verify
 
       - name: Upload to Deno Deploy
         uses: denoland/deployctl@v1
@@ -41,4 +48,3 @@ jobs:
           entrypoint: "jsr:@deno/nextjs-start"
           root: "."
           include: .next, public
-          

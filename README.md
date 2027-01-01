@@ -5,16 +5,21 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+### Optional contact provider
+
+The static export supports Formspree through its public form endpoint. Add both values to `.env.local` to enable the form:
+
+```bash
+CONTACT_PROVIDER=formspree
+CONTACT_PROVIDER_PUBLIC_ENDPOINT=https://formspree.io/f/your-form-id
+```
+
+The endpoint is embedded in the static site and must be public. Do not put API keys, private tokens, credentials, or sensitive query parameters in either value. If the configuration is absent or invalid, the site renders direct email and profile actions instead.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
